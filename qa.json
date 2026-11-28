@@ -1,0 +1,56 @@
+[
+	{
+		"feature": "horizontal-mindmap",
+		"caption": "One-click conversion of Product Roadmap.md into a collision-free horizontal tree JSON Canvas mindmap with branch color coding.",
+		"note": "Product Roadmap.md",
+		"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(400); const p = app.plugins.plugins['canvas-mindmap-outline']; await p.generateMindmapForActiveNote(); await w(600); const c = app.workspace.getMostRecentLeaf()?.view?.canvas; if (c && typeof c.zoomToFit === 'function') c.zoomToFit(); await w(400); return 'ok'; })()",
+		"wait": 800
+	},
+	{
+		"feature": "preview-modal",
+		"caption": "Interactive Preview and Generate modal showing card counts, branch color dots, layout options, and destination path.",
+		"note": "Product Roadmap.md",
+		"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(400); const p = app.plugins.plugins['canvas-mindmap-outline']; await p.openPreviewForActiveNote(); await w(500); return 'ok'; })()",
+		"wait": 700,
+		"after": "(async () => { document.querySelectorAll('.modal-close-button').forEach((b) => b.click()); return 'ok'; })()"
+	},
+	{
+		"feature": "radial-mindmap",
+		"caption": "Pro radial mindmap layout generated from the same Markdown outline with zero overlapping cards.",
+		"note": "Product Roadmap.md",
+		"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(400); const p = app.plugins.plugins['canvas-mindmap-outline']; p.pro.opts.http = async () => ({ status: 200, json: { data: { viewer: { login: 'demo-reader' }, user: { sponsorshipForViewerAsSponsor: { isActive: true, isOneTimePayment: false, tier: { name: '$5 a month', monthlyPriceInCents: 500 } } } } } }); app.secretStorage.setSecret('canvas-mindmap-outline-github-token', 'gho_' + '0'.repeat(36)); await p.pro.refreshNow(); const f = app.workspace.getActiveFile(); await p.generateMindmapFromFile(f, { layout: 'radial', colorMode: 'branch', includeBullets: true, maxDepth: 0, outputPath: 'Product Roadmap Radial.canvas', preserveAnnotations: false, openAfter: true }); await w(600); const c = app.workspace.getMostRecentLeaf()?.view?.canvas; if (c && typeof c.zoomToFit === 'function') c.zoomToFit(); await w(400); return 'ok'; })()",
+		"wait": 800,
+		"after": "(async () => { const p = app.plugins.plugins['canvas-mindmap-outline']; p.pro.signOut(); return 'ok'; })()"
+	},
+	{
+		"feature": "settings-pro",
+		"caption": "Plugin settings tab with layout controls, branch color coding, Pro value card, and What Pro adds demos.",
+		"note": "Product Roadmap.md",
+		"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(300); app.setting.open(); app.setting.openTabById('canvas-mindmap-outline'); await w(500); return 'ok'; })()",
+		"wait": 700,
+		"after": "(async () => { app.setting.close(); return 'ok'; })()"
+	},
+	{
+		"feature": "canvas-mindmap-outline",
+		"caption": "Convert a Markdown outline into a horizontal or radial JSON Canvas mindmap with interactive preview.",
+		"frames": [
+			{
+				"note": "Product Roadmap.md",
+				"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); await w(400); return 'ok'; })()",
+				"hold": 1300
+			},
+			{
+				"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const p = app.plugins.plugins['canvas-mindmap-outline']; await p.openPreviewForActiveNote(); await w(400); return 'ok'; })()",
+				"hold": 1400
+			},
+			{
+				"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelectorAll('.modal-close-button').forEach((b) => b.click()); await w(200); const p = app.plugins.plugins['canvas-mindmap-outline']; await p.generateMindmapForActiveNote(); await w(500); const c = app.workspace.getMostRecentLeaf()?.view?.canvas; if (c && typeof c.zoomToFit === 'function') c.zoomToFit(); await w(300); return 'ok'; })()",
+				"hold": 1500
+			},
+			{
+				"eval": "(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const p = app.plugins.plugins['canvas-mindmap-outline']; p.pro.opts.http = async () => ({ status: 200, json: { data: { viewer: { login: 'demo-reader' }, user: { sponsorshipForViewerAsSponsor: { isActive: true, isOneTimePayment: false, tier: { name: '$5 a month', monthlyPriceInCents: 500 } } } } } }); app.secretStorage.setSecret('canvas-mindmap-outline-github-token', 'gho_' + '0'.repeat(36)); await p.pro.refreshNow(); const f = app.vault.getFiles().find((x) => x.name === 'Product Roadmap.md'); if (f) await p.generateMindmapFromFile(f, { layout: 'radial', colorMode: 'branch', includeBullets: true, maxDepth: 0, outputPath: 'Product Roadmap Radial.canvas', preserveAnnotations: false, openAfter: true }); await w(500); const c = app.workspace.getMostRecentLeaf()?.view?.canvas; if (c && typeof c.zoomToFit === 'function') c.zoomToFit(); await w(300); p.pro.signOut(); return 'ok'; })()",
+				"hold": 1600
+			}
+		]
+	}
+]
