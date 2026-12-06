@@ -85,6 +85,35 @@ describe('Markdown outline parser', () => {
 		expect(root.text).toBe('Empty Note');
 		expect(root.children).toEqual([]);
 	});
+
+	it('strips UTF-8 BOM and ignores inline and multi-line Obsidian comments while preserving source lines', () => {
+		const md = [
+			'\uFEFF# Launch Plan %% internal %%',
+			'%%',
+			'## Draft section to hide',
+			'- Hidden bullet',
+			'```',
+			'%%',
+			'## Active Goals',
+			'- Ship v1.1.1 %% review note %%',
+			'```md',
+			'%% literal percent inside fence',
+			'# Ignored fence heading',
+			'```',
+			'- Verify release',
+		].join('\n');
+
+		const root = parseMarkdownOutline(md);
+		expect(root.text).toBe('Launch Plan');
+		expect(root.sourceLine).toBe(1);
+		expect(root.children.map((c) => c.text)).toEqual(['Active Goals']);
+		expect(root.children[0]?.sourceLine).toBe(7);
+		expect(root.children[0]?.children.map((c) => c.text)).toEqual([
+			'Ship v1.1.1',
+			'Verify release',
+		]);
+		expect(root.children[0]?.children[1]?.sourceLine).toBe(13);
+	});
 });
 
 describe('Mindmap layout engine and JSON Canvas 1.0 validation', () => {

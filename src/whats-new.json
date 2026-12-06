@@ -1,9 +1,12 @@
 {
 	"id": "canvas-mindmap-outline",
 	"name": "Canvas Mindmap Outline",
-	"version": "1.0.0",
-	"changes": [],
-	"tip": "",
+	"version": "1.1.1",
+	"changes": [
+		"Skip inline and multi-line Obsidian %% comments when parsing Markdown outlines.",
+		"Strip leading UTF-8 BOM markers so exported notes keep their H1 root title."
+	],
+	"tip": "Use Obsidian %% comment blocks to keep draft headings out of your generated canvas.",
 	"thanks": "Thank you for using Canvas Mindmap Outline.",
 	"related": []
 }

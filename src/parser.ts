@@ -66,9 +66,36 @@ function skipFrontmatter(lines: readonly string[]): number {
 	return 0;
 }
 
+function stripObsidianCommentsFromLine(
+	line: string,
+	inComment: boolean,
+): { cleaned: string; inComment: boolean } {
+	if (!inComment && !line.includes('%%')) {
+		return { cleaned: line, inComment: false };
+	}
+	let cursor = 0;
+	let active = inComment;
+	let out = '';
+	while (cursor < line.length) {
+		const idx = line.indexOf('%%', cursor);
+		if (idx === -1) {
+			if (!active) out += line.slice(cursor);
+			break;
+		}
+		if (!active) {
+			out += line.slice(cursor, idx);
+			active = true;
+		} else {
+			active = false;
+		}
+		cursor = idx + 2;
+	}
+	return { cleaned: out, inComment: active };
+}
+
 /**
  * Parses a Markdown note into a deterministic OutlineNode tree.
- * Skips YAML frontmatter and fenced code blocks (backticks and tildes).
+ * Skips UTF-8 BOM, YAML frontmatter, Obsidian %% comments, and fenced code blocks (backticks and tildes).
  */
 export function parseMarkdownOutline(
 	markdown: string,
@@ -76,68 +103,78 @@ export function parseMarkdownOutline(
 ): OutlineNode {
 	const includeBullets = options.includeBullets ?? true;
 	const maxDepth = options.maxDepth ?? 0;
-	const normalized = markdown.replace(/\r\n?/g, '\n');
+	const normalized = markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 	const lines = normalized.split('\n');
 	const startLine = skipFrontmatter(lines);
 
 	const items: RawItem[] = [];
 	let fenceChar: '`' | '~' | null = null;
 	let fenceLen = 0;
+	let inObsidianComment = false;
 
 	for (let i = startLine; i < lines.length; i++) {
-		const line = lines[i] ?? '';
-		const fenceMatch = FENCE_RE.exec(line);
-		if (fenceMatch) {
-			const marker = fenceMatch[1] ?? '';
-			const ch = marker[0] as '`' | '~';
-			const rest = line.slice(fenceMatch.index + fenceMatch[0].length);
-			if (fenceChar === null) {
+		const rawLine = lines[i] ?? '';
+		if (fenceChar === null) {
+			const commentPass = stripObsidianCommentsFromLine(rawLine, inObsidianComment);
+			inObsidianComment = commentPass.inComment;
+			if (commentPass.cleaned.trim().length === 0) continue;
+			const line = commentPass.cleaned;
+			const fenceMatch = FENCE_RE.exec(line);
+			if (fenceMatch) {
+				const marker = fenceMatch[1] ?? '';
+				const ch = marker[0] as '`' | '~';
+				const rest = line.slice(fenceMatch.index + fenceMatch[0].length);
 				// Backtick info strings cannot contain backticks (CommonMark spec); avoids treating inline ```code``` as a fence.
-				if (ch === '`' && rest.includes('`')) {
-					// Fall through as normal line.
-				} else {
+				if (!(ch === '`' && rest.includes('`'))) {
 					fenceChar = ch;
 					fenceLen = marker.length;
 					continue;
 				}
-			} else if (ch === fenceChar && marker.length >= fenceLen && rest.trim() === '') {
-				fenceChar = null;
-				fenceLen = 0;
-				continue;
 			}
-		}
-		if (fenceChar !== null) continue;
 
-		const headingMatch = HEADING_RE.exec(line);
-		if (headingMatch) {
-			const hashes = headingMatch[1] ?? '#';
-			const text = normalizeText(headingMatch[2] ?? '');
-			if (text.length > 0) {
-				items.push({
-					kind: 'heading',
-					level: hashes.length,
-					indent: 0,
-					text,
-					sourceLine: i + 1,
-				});
-			}
-			continue;
-		}
-
-		if (includeBullets) {
-			const bulletMatch = BULLET_RE.exec(line);
-			if (bulletMatch) {
-				const indent = measureIndent(bulletMatch[1] ?? '');
-				const text = normalizeText(bulletMatch[2] ?? '');
+			const headingMatch = HEADING_RE.exec(line);
+			if (headingMatch) {
+				const hashes = headingMatch[1] ?? '#';
+				const text = normalizeText(headingMatch[2] ?? '');
 				if (text.length > 0) {
 					items.push({
-						kind: 'bullet',
-						level: 7,
-						indent,
+						kind: 'heading',
+						level: hashes.length,
+						indent: 0,
 						text,
 						sourceLine: i + 1,
 					});
 				}
+				continue;
+			}
+
+			if (includeBullets) {
+				const bulletMatch = BULLET_RE.exec(line);
+				if (bulletMatch) {
+					const indent = measureIndent(bulletMatch[1] ?? '');
+					const text = normalizeText(bulletMatch[2] ?? '');
+					if (text.length > 0) {
+						items.push({
+							kind: 'bullet',
+							level: 7,
+							indent,
+							text,
+							sourceLine: i + 1,
+						});
+					}
+				}
+			}
+			continue;
+		}
+
+		const fenceMatch = FENCE_RE.exec(rawLine);
+		if (fenceMatch) {
+			const marker = fenceMatch[1] ?? '';
+			const ch = marker[0] as '`' | '~';
+			const rest = rawLine.slice(fenceMatch.index + fenceMatch[0].length);
+			if (ch === fenceChar && marker.length >= fenceLen && rest.trim() === '') {
+				fenceChar = null;
+				fenceLen = 0;
 			}
 		}
 	}
