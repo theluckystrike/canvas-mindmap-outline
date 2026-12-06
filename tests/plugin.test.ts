@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { missingGates } from '../src/license/github-obsidian';
+import { missingGates, whatProModel } from '../src/license/github-obsidian';
+import {
+	COPY_TAG,
+	PRO_MONTHLY_CHECKOUT_URL_V2,
+	PRO_SPONSOR_CHECKOUT_URL_V2,
+	TIER2_CUTOFF_MS,
+	monthlySponsorUrl,
+	sponsorUrl,
+} from '../src/license/github';
+import { PRO_VALUE_HEADLINE } from '../src/license/pro-value-card';
 import { exportCanvasToMarkdown } from '../src/exporter';
 import {
 	buildMindmapSummary,
@@ -20,7 +29,7 @@ import {
 	parseMarkdownOutline,
 } from '../src/parser';
 import { PRO_FEATURES } from '../src/pro-features';
-import { proUpgradeUrl } from '../src/pro';
+import { PRO_UI, SPONSORS, proUpgradeUrl } from '../src/pro';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/settings';
 import type { CanvasDocument } from '../src/types';
 
@@ -425,5 +434,33 @@ describe('Settings normalization and Pro wiring', () => {
 		expect(proUpgradeUrl('modal')).toBe(
 			'https://notemods.com/pro/go?p=canvas-mindmap-outline&s=modal',
 		);
+	});
+
+	it('exposes dual $29 lifetime and $9/mo monthly checkout URLs with TIER2_CUTOFF_MS and 278+ copy', () => {
+		expect(TIER2_CUTOFF_MS).toBe(Date.parse('2026-12-04T00:00:00Z'));
+		expect(PRO_SPONSOR_CHECKOUT_URL_V2).toContain('tier_id=690565&frequency=one-time');
+		expect(PRO_MONTHLY_CHECKOUT_URL_V2).toContain('tier_id=690564&frequency=recurring');
+		expect(sponsorUrl({ ...SPONSORS, source: 'canvas-mindmap-outline' }, COPY_TAG)).toContain(
+			'tier_id=690565&frequency=one-time',
+		);
+		expect(monthlySponsorUrl({ ...SPONSORS, source: 'canvas-mindmap-outline' }, COPY_TAG)).toContain(
+			'tier_id=690564&frequency=recurring',
+		);
+		expect(PRO_VALUE_HEADLINE).toContain('278+');
+		expect(PRO_VALUE_HEADLINE).toContain('NoteMods');
+
+		const model = whatProModel(
+			null,
+			{
+				pluginId: 'canvas-mindmap-outline',
+				features: PRO_FEATURES.map((f) => ({ ...f, demo: () => undefined })),
+				priceText: PRO_UI.priceText,
+			},
+			SPONSORS,
+		);
+		expect(model.sponsorUrl).toContain('tier_id=690565&frequency=one-time');
+		expect(model.monthlySponsorUrl).toContain('tier_id=690564&frequency=recurring');
+		expect(model.monthlySponsorText).toContain('$9/mo');
+		expect(model.monthlySponsorText).toContain('cancel anytime');
 	});
 });

@@ -62,7 +62,10 @@ export class MindmapPreviewModal extends Modal {
 		const { contentEl } = this;
 		contentEl.empty();
 
-		this.statsEl = contentEl.createDiv({ cls: 'cmo-stats-bar' });
+		this.statsEl = contentEl.createDiv({
+			cls: 'cmo-stats-bar',
+			attr: { role: 'status', 'aria-live': 'polite' },
+		});
 
 		new Setting(contentEl)
 			.setName('Layout mode')
@@ -88,7 +91,10 @@ export class MindmapPreviewModal extends Modal {
 				});
 			});
 
-		this.proHintEl = contentEl.createDiv({ cls: 'cmo-pro-hint' });
+		this.proHintEl = contentEl.createDiv({
+			cls: 'cmo-pro-hint',
+			attr: { role: 'alert' },
+		});
 		this.proHintEl.hide();
 
 		new Setting(contentEl)
@@ -142,15 +148,21 @@ export class MindmapPreviewModal extends Modal {
 		this.treeEl = contentEl.createDiv({ cls: 'cmo-tree-preview' });
 
 		const footer = contentEl.createDiv({ cls: 'cmo-modal-footer' });
-		const cancelBtn = footer.createEl('button', { text: 'Cancel' });
+		const cancelBtn = footer.createEl('button', {
+			type: 'button',
+			text: 'Cancel',
+			attr: { 'aria-label': 'Cancel mindmap preview' },
+		});
 		cancelBtn.addEventListener('click', () => this.close());
 
 		const generateBtn = footer.createEl('button', {
+			type: 'button',
 			text: 'Generate mindmap',
 			cls: 'mod-cta',
-			attr: { 'data-action': 'generate-mindmap' },
+			attr: { 'data-action': 'generate-mindmap', 'aria-label': 'Generate mindmap canvas' },
 		});
-		generateBtn.addEventListener('click', () => {
+		const triggerGenerate = (): void => {
+			if (generateBtn.disabled) return;
 			if (!this.outputPath) {
 				new Notice('Enter a destination .canvas path.');
 				return;
@@ -174,12 +186,22 @@ export class MindmapPreviewModal extends Modal {
 						`Could not generate mindmap: ${err instanceof Error ? err.message : String(err)}`,
 					);
 				});
+		};
+		generateBtn.addEventListener('click', triggerGenerate);
+		contentEl.addEventListener('keydown', (ev: KeyboardEvent) => {
+			if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+				ev.preventDefault();
+				triggerGenerate();
+			}
 		});
 
 		this.renderTreePreview();
 	}
 
 	onClose(): void {
+		this.statsEl = null;
+		this.treeEl = null;
+		this.proHintEl = null;
 		this.contentEl.empty();
 	}
 
@@ -249,7 +271,10 @@ export class MindmapPreviewModal extends Modal {
 
 		if (this.treeEl) {
 			this.treeEl.empty();
-			const list = this.treeEl.createEl('ul', { cls: 'cmo-tree-list' });
+			const list = this.treeEl.createEl('ul', {
+				cls: 'cmo-tree-list',
+				attr: { role: 'tree', 'aria-label': 'Parsed outline tree' },
+			});
 			const state = { count: 0, truncated: false };
 			this.renderTreeNode(list, root, state);
 			if (state.truncated) {
@@ -272,7 +297,10 @@ export class MindmapPreviewModal extends Modal {
 			return;
 		}
 
-		const li = parentEl.createEl('li', { cls: 'cmo-tree-item' });
+		const li = parentEl.createEl('li', {
+			cls: 'cmo-tree-item',
+			attr: { role: 'treeitem' },
+		});
 		const row = li.createDiv({ cls: 'cmo-tree-row' });
 
 		if (this.colorMode !== 'none') {
@@ -282,7 +310,10 @@ export class MindmapPreviewModal extends Modal {
 					: this.colorMode === 'depth'
 						? (node.depth - 1) % BRANCH_COLOR_CLASSES.length
 						: Math.max(0, node.branchIndex) % BRANCH_COLOR_CLASSES.length;
-			row.createSpan({ cls: `cmo-color-dot ${BRANCH_COLOR_CLASSES[idx]}` });
+			row.createSpan({
+				cls: `cmo-color-dot ${BRANCH_COLOR_CLASSES[idx]}`,
+				attr: { 'aria-hidden': 'true' },
+			});
 		}
 
 		row.createSpan({
@@ -292,7 +323,10 @@ export class MindmapPreviewModal extends Modal {
 
 		state.count += 1;
 		if (node.children.length > 0) {
-			const childUl = li.createEl('ul', { cls: 'cmo-tree-list' });
+			const childUl = li.createEl('ul', {
+				cls: 'cmo-tree-list',
+				attr: { role: 'group' },
+			});
 			for (const child of node.children) {
 				if (state.count >= maxPreviewNodes) {
 					state.truncated = true;
@@ -372,15 +406,21 @@ export class BatchAtlasModal extends Modal {
 			});
 
 		const footer = contentEl.createDiv({ cls: 'cmo-modal-footer' });
-		const cancelBtn = footer.createEl('button', { text: 'Cancel' });
+		const cancelBtn = footer.createEl('button', {
+			type: 'button',
+			text: 'Cancel',
+			attr: { 'aria-label': 'Cancel folder atlas generation' },
+		});
 		cancelBtn.addEventListener('click', () => this.close());
 
 		const runBtn = footer.createEl('button', {
+			type: 'button',
 			text: 'Generate atlas',
 			cls: 'mod-cta',
-			attr: { 'data-action': 'generate-atlas' },
+			attr: { 'data-action': 'generate-atlas', 'aria-label': 'Generate folder mindmap atlas' },
 		});
-		runBtn.addEventListener('click', () => {
+		const triggerRun = (): void => {
+			if (runBtn.disabled) return;
 			runBtn.disabled = true;
 			void this.opts
 				.onRun({
@@ -397,6 +437,13 @@ export class BatchAtlasModal extends Modal {
 						`Could not generate atlas: ${err instanceof Error ? err.message : String(err)}`,
 					);
 				});
+		};
+		runBtn.addEventListener('click', triggerRun);
+		contentEl.addEventListener('keydown', (ev: KeyboardEvent) => {
+			if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+				ev.preventDefault();
+				triggerRun();
+			}
 		});
 	}
 

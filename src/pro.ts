@@ -16,7 +16,7 @@ export const SPONSORS: SponsorsConfig = {
 export const PRO_UI = {
 	proSummary:
 		'Pro adds radial and top-down layouts, non-destructive re-layout preserving user annotations, batch folder mindmap atlases, and Markdown export from edited canvases.',
-	priceText: 'Sponsor $9 a month, or $29 once. When you have paid $29 in total, Pro stays on.',
+	priceText: 'Sponsor $9/mo (cancel anytime), or $29 once for lifetime Pro. When you have paid $29 in total, Pro stays on.',
 };
 
 export function proUpgradeUrl(surface: ProUpgradeSurface): string {

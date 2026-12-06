@@ -4,7 +4,7 @@
 // It never opens by itself. Only a command, a button in the settings or the link in the Pro notice opens it.
 // A demo runs only after a click on "Try it", draws into the window and never writes to a vault file.
 import { Modal, Setting, type App, Notice, type SettingDefinition, type SettingDefinitionItem } from 'obsidian';
-import { COPY_TAG, sponsorUrl, type SponsorsConfig } from './github';
+import { COPY_TAG, monthlySponsorUrl, sponsorUrl, type SponsorsConfig } from './github';
 import { CATALOG_TEXT, fillAccountSetting, proNoticeKind, showProNotice, sponsorsSettingItems, START_TRIAL_TEXT, trialStartedText, trialText, type SponsorsUiOptions } from './github-obsidian';
 import type { SponsorsManager } from './sponsors';
 
@@ -56,9 +56,19 @@ export function whatProUrl(config: SponsorsConfig, pluginId: string): string {
 	return sponsorUrl({ ...config, source: whatProSource(pluginId) }, COPY_TAG);
 }
 
+/** Monthly recurring checkout URL ($9/mo, cancel anytime) for the What Pro adds modal. */
+export function whatProMonthlyUrl(config: SponsorsConfig, pluginId: string): string {
+	return monthlySponsorUrl({ ...config, source: whatProSource(pluginId) }, COPY_TAG);
+}
+
 /** The label of the Sponsor button: the one-time price when a one-time sponsorship unlocks Pro. */
 export function sponsorButtonText(config: SponsorsConfig): string {
 	return config.oneTimeUsd > 0 ? `Sponsor $${config.oneTimeUsd} once` : 'Sponsor on GitHub';
+}
+
+/** The label of the monthly Sponsor button. */
+export function monthlySponsorButtonText(config: SponsorsConfig): string {
+	return `Sponsor $${config.minMonthlyUsd}/mo (cancel anytime)`;
 }
 
 /**
@@ -80,6 +90,8 @@ export interface WhatProModel {
 	catalogText: string | null;
 	sponsorText: string | null;
 	sponsorUrl: string | null;
+	monthlySponsorText: string | null;
+	monthlySponsorUrl: string | null;
 	/** Show the GitHub account row (Sign in with GitHub, or Refresh and Sign out). */
 	account: boolean;
 }
@@ -105,6 +117,8 @@ export function whatProModel(pro: SponsorsManager | null, cfg: Pick<WhatProConfi
 		catalogText: pitch ? CATALOG_TEXT : null,
 		sponsorText: pitch ? sponsorButtonText(sponsors) : null,
 		sponsorUrl: pitch ? whatProUrl(sponsors, cfg.pluginId) : null,
+		monthlySponsorText: pitch ? monthlySponsorButtonText(sponsors) : null,
+		monthlySponsorUrl: pitch ? whatProMonthlyUrl(sponsors, cfg.pluginId) : null,
 		account: pro !== null && state !== 'active',
 	};
 }
@@ -170,6 +184,7 @@ export class WhatProModal extends Modal {
 		contentEl.createEl('p', { text: WHAT_PRO_DEMO_NOTE, cls: 'setting-item-description' });
 		if (model.priceText !== null && model.sponsorUrl !== null && model.sponsorText !== null) {
 			const url = model.sponsorUrl;
+			const monthlyUrl = model.monthlySponsorUrl;
 			const price = new Setting(contentEl)
 				.setName('Price')
 				.setDesc(model.catalogText ? `${model.priceText} ${model.catalogText}` : model.priceText)
@@ -180,6 +195,14 @@ export class WhatProModal extends Modal {
 						.setCta()
 						.onClick(() => openUrl(url)),
 				);
+			if (monthlyUrl !== null && model.monthlySponsorText !== null) {
+				const monthlyText = model.monthlySponsorText;
+				price.addButton((b) =>
+					b
+						.setButtonText(monthlyText)
+						.onClick(() => openUrl(monthlyUrl)),
+				);
+			}
 			const pro = this.pro;
 			if (pro && typeof pro.trialAvailable === 'function' && pro.trialAvailable()) {
 				price.addButton((b) =>

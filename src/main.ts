@@ -300,7 +300,13 @@ export default class CanvasMindmapOutlinePlugin extends Plugin {
 	}
 
 	async openPreviewForFile(file: TFile): Promise<void> {
-		const markdown = await this.app.vault.cachedRead(file);
+		let markdown: string;
+		try {
+			markdown = await this.app.vault.cachedRead(file);
+		} catch {
+			new Notice(`Could not read ${file.path}.`);
+			return;
+		}
 		const outputPath = this.resolveCanvasOutputPath(file);
 		const modal = new MindmapPreviewModal(this.app, {
 			sourceFile: file,
